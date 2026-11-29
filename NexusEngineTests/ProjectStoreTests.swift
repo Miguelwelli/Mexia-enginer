@@ -114,3 +114,40 @@ extension ProjectStoreTests {
         XCTAssertThrowsError(try store.importImage(from: source, projectID: project.id))
     }
 }
+
+extension ProjectStoreTests {
+    func testAnimationPersistenceAndPreviewIsolation() throws {
+        var project = Project(name: "Animação", mode: .twoD)
+        var object = SceneObject(kind: .sprite)
+        object.animation.enabled = true
+        object.animation.destination = Vector3(x: 3, y: 1, z: 0)
+        object.animation.duration = 2
+        object.animation.repeats = true
+        project.objects = [object]
+        try store.save(project)
+        let loaded = try store.load(id: project.id)
+        XCTAssertEqual(loaded.objects[0].animation, object.animation)
+        let editNode = try XCTUnwrap(SceneFactory.make2D(loaded).childNode(withName: object.id.uuidString))
+        let playNode = try XCTUnwrap(SceneFactory.make2D(loaded, playing: true).childNode(withName: object.id.uuidString))
+        XCTAssertNil(editNode.action(forKey: "motion"))
+        XCTAssertNotNil(playNode.action(forKey: "motion"))
+        XCTAssertEqual(try store.load(id: project.id).objects[0].position, object.position)
+    }
+
+    func testAnimationRejectsInvalidDurationAndPhysicsConflict() throws {
+        var project = Project(name: "3D")
+        var object = SceneObject(kind: .cube)
+        object.animation.enabled = true
+        object.animation.duration = 0
+        project.objects = [object]
+        var scene = SceneFactory.make3D(project, topDown: false, playing: true)
+        XCTAssertNil(scene.rootNode.childNode(withName: object.id.uuidString, recursively: false)?.action(forKey: "motion"))
+        project.objects[0].animation.duration = 1
+        project.objects[0].physics = .dynamic
+        scene = SceneFactory.make3D(project, topDown: false, playing: true)
+        XCTAssertNil(scene.rootNode.childNode(withName: object.id.uuidString, recursively: false)?.action(forKey: "motion"))
+        project.objects[0].physics = .none
+        scene = SceneFactory.make3D(project, topDown: false, playing: true)
+        XCTAssertNotNil(scene.rootNode.childNode(withName: object.id.uuidString, recursively: false)?.action(forKey: "motion"))
+    }
+}

@@ -80,6 +80,22 @@ struct EditorView: View {
                                 Button("Remover imagem do sprite") { project.objects[index].textureFile = nil }
                             }
                         }
+                        Toggle("Animar posição no teste", isOn: $project.objects[index].animation.enabled)
+                        if project.objects[index].animation.enabled {
+                            vectorFields("Destino", value: $project.objects[index].animation.destination)
+                            HStack {
+                                Text("Duração (s)")
+                                TextField("Duração", value: $project.objects[index].animation.duration, format: .number)
+                                    .keyboardType(.decimalPad)
+                            }
+                            Toggle("Repetir ida e volta", isOn: $project.objects[index].animation.repeats)
+                            if !project.objects[index].animation.isValid {
+                                Text("Duração permitida: 0,05 a 3600 segundos.").font(.caption).foregroundStyle(.orange)
+                            }
+                            if project.objects[index].physics != .none {
+                                Text("Desative a física para executar esta animação.").font(.caption).foregroundStyle(.orange)
+                            }
+                        }
                         Button("Duplicar objeto") {
                             var copy = project.objects[index]
                             copy.id = UUID()
@@ -115,9 +131,9 @@ struct EditorView: View {
     }
     private func rebuildScene() {
         if project.mode == .threeD {
-            scene3D = SceneFactory.make3D(project, topDown: topDown)
+            scene3D = SceneFactory.make3D(project, topDown: topDown, playing: playing)
         } else {
-            let scene = SceneFactory.make2D(project, store: store)
+            let scene = SceneFactory.make2D(project, store: store, playing: playing)
             scene.isPaused = !playing
             scene2D = scene
         }

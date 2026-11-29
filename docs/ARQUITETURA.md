@@ -28,3 +28,5 @@ Esta é uma escolha para começar, não uma decisão definitiva para uma engine 
 O formato atual é um único manifesto versionado por projeto, sem recursos externos, backup ou recuperação. Escrita atômica não substitui backup. Não há garantias de suporte a projetos grandes, segurança de importação, desempenho, uso de memória ou distribuição até testes apropriados.
 
 A importação de PNG/JPEG para sprites copia arquivos limitados por tamanho e dimensões para cada projeto, com nomes gerados. Ainda faltam limpeza de arquivos órfãos, coordenação transacional entre asset e manifesto, tratamento de arquivos externos indisponíveis, catálogo e medições de memória em dispositivo.
+
+A animação atual é um único segmento de posição, baseado em ações do SceneKit/SpriteKit e executado somente em cenas temporárias; não substitui um sistema de keyframes ou esqueletos. Scripts, importação 3D e exportação permanecem pendentes e não são oferecidos como funcionalidades prontas.

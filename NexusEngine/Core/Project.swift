@@ -43,6 +43,19 @@ enum PhysicsBody: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// A single position segment, optionally returning to its starting position.
+struct MotionAnimation: Codable, Equatable {
+    var enabled = false
+    var destination = Vector3(x: 2, y: 0, z: 0)
+    var duration: Double = 1
+    var repeats = false
+
+    var isValid: Bool {
+        duration.isFinite && duration >= 0.05 && duration <= 3600 &&
+        destination.x.isFinite && destination.y.isFinite && destination.z.isFinite
+    }
+}
+
 struct SceneObject: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
@@ -52,13 +65,14 @@ struct SceneObject: Codable, Identifiable, Equatable {
     var scale = Vector3(x: 1, y: 1, z: 1)
     var physics: PhysicsBody = .none
     var textureFile: String?
+    var animation = MotionAnimation()
 
     init(kind: ObjectKind) {
         self.kind = kind
         self.name = kind.title
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, kind, position, rotation, scale, physics, textureFile }
+    private enum CodingKeys: String, CodingKey { case id, name, kind, position, rotation, scale, physics, textureFile, animation }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(UUID.self, forKey: .id)
@@ -69,6 +83,7 @@ struct SceneObject: Codable, Identifiable, Equatable {
         scale = try values.decode(Vector3.self, forKey: .scale)
         physics = try values.decodeIfPresent(PhysicsBody.self, forKey: .physics) ?? .none
         textureFile = try values.decodeIfPresent(String.self, forKey: .textureFile)
+        animation = try values.decodeIfPresent(MotionAnimation.self, forKey: .animation) ?? MotionAnimation()
     }
 }
 

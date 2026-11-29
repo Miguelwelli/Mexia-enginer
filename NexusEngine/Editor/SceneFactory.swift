@@ -4,7 +4,7 @@ import UIKit
 
 /// Builds transient rendering scenes. Neither physics engine writes back to Project.
 enum SceneFactory {
-    static func make3D(_ project: Project, topDown: Bool) -> SCNScene {
+    static func make3D(_ project: Project, topDown: Bool, playing: Bool = false) -> SCNScene {
         let scene = SCNScene()
         scene.background.contents = UIColor(red: 0.10, green: 0.14, blue: 0.19, alpha: 1)
         let camera = SCNNode()
@@ -44,11 +44,22 @@ enum SceneFactory {
                 node.physicsBody = SCNPhysicsBody(type: object.physics == .dynamic ? .dynamic : .static, shape: nil)
             }
             scene.rootNode.addChildNode(node)
+            if playing, object.animation.enabled, object.animation.isValid, object.physics == .none {
+                let end = object.animation.destination
+                let move = SCNAction.move(to: SCNVector3(Float(end.x), Float(end.y), Float(end.z)), duration: object.animation.duration)
+                let action: SCNAction
+                if object.animation.repeats {
+                    let start = object.position
+                    let back = SCNAction.move(to: SCNVector3(Float(start.x), Float(start.y), Float(start.z)), duration: object.animation.duration)
+                    action = .repeatForever(.sequence([move, back]))
+                } else { action = move }
+                node.runAction(action, forKey: "motion")
+            }
         }
         return scene
     }
 
-    static func make2D(_ project: Project, store: ProjectStore? = nil) -> SKScene {
+    static func make2D(_ project: Project, store: ProjectStore? = nil, playing: Bool = false) -> SKScene {
         let scene = SKScene(size: CGSize(width: 600, height: 400))
         scene.scaleMode = .aspectFit
         scene.anchorPoint = CGPoint(x: 0.5, y: 0.5)
@@ -73,6 +84,16 @@ enum SceneFactory {
                 node.physicsBody?.isDynamic = object.physics == .dynamic
             }
             scene.addChild(node)
+            if playing, object.animation.enabled, object.animation.isValid, object.physics == .none {
+                let end = object.animation.destination
+                let move = SKAction.move(to: CGPoint(x: end.x * 50, y: end.y * 50), duration: object.animation.duration)
+                let action: SKAction
+                if object.animation.repeats {
+                    let back = SKAction.move(to: CGPoint(x: object.position.x * 50, y: object.position.y * 50), duration: object.animation.duration)
+                    action = .repeatForever(.sequence([move, back]))
+                } else { action = move }
+                node.run(action, withKey: "motion")
+            }
         }
         return scene
     }
