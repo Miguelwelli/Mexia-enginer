@@ -7,7 +7,7 @@ struct Vector3: Codable, Equatable {
 }
 
 enum ObjectKind: String, Codable, CaseIterable, Identifiable {
-    case cube, sphere, plane, cylinder, light, camera, sprite
+    case cube, sphere, plane, cylinder, light, camera, sprite, model
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -18,6 +18,7 @@ enum ObjectKind: String, Codable, CaseIterable, Identifiable {
         case .light: return "Luz"
         case .camera: return "Câmera"
         case .sprite: return "Sprite"
+        case .model: return "Modelo USDZ"
         }
     }
 }
@@ -65,6 +66,7 @@ struct SceneObject: Codable, Identifiable, Equatable {
     var scale = Vector3(x: 1, y: 1, z: 1)
     var physics: PhysicsBody = .none
     var textureFile: String?
+    var modelFile: String?
     var animation = MotionAnimation()
 
     init(kind: ObjectKind) {
@@ -72,7 +74,7 @@ struct SceneObject: Codable, Identifiable, Equatable {
         self.name = kind.title
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, kind, position, rotation, scale, physics, textureFile, animation }
+    private enum CodingKeys: String, CodingKey { case id, name, kind, position, rotation, scale, physics, textureFile, modelFile, animation }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(UUID.self, forKey: .id)
@@ -83,6 +85,7 @@ struct SceneObject: Codable, Identifiable, Equatable {
         scale = try values.decode(Vector3.self, forKey: .scale)
         physics = try values.decodeIfPresent(PhysicsBody.self, forKey: .physics) ?? .none
         textureFile = try values.decodeIfPresent(String.self, forKey: .textureFile)
+        modelFile = try values.decodeIfPresent(String.self, forKey: .modelFile)
         animation = try values.decodeIfPresent(MotionAnimation.self, forKey: .animation) ?? MotionAnimation()
     }
 }

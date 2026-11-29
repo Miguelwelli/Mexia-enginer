@@ -4,7 +4,7 @@ import UIKit
 
 /// Builds transient rendering scenes. Neither physics engine writes back to Project.
 enum SceneFactory {
-    static func make3D(_ project: Project, topDown: Bool, playing: Bool = false) -> SCNScene {
+    static func make3D(_ project: Project, topDown: Bool, playing: Bool = false, store: ProjectStore? = nil) -> SCNScene {
         let scene = SCNScene()
         scene.background.contents = UIColor(red: 0.10, green: 0.14, blue: 0.19, alpha: 1)
         let camera = SCNNode()
@@ -34,13 +34,22 @@ enum SceneFactory {
                 node.camera = SCNCamera()
                 node.geometry = SCNPyramid(width: 0.4, height: 0.4, length: 0.4)
             case .sprite: continue
+            case .model:
+                if let filename = object.modelFile,
+                   let url = store?.assetURL(projectID: project.id, filename: filename),
+                   let imported = try? SCNScene(url: url, options: nil) {
+                    for child in imported.rootNode.childNodes { node.addChildNode(child.clone()) }
+                } else {
+                    node.geometry = SCNBox(width: 1, height: 1, length: 1, chamferRadius: 0)
+                    node.geometry?.firstMaterial?.diffuse.contents = UIColor.systemPink
+                }
             }
             node.name = object.id.uuidString
-            node.geometry?.firstMaterial?.diffuse.contents = UIColor.systemBlue
+            if object.kind != .model { node.geometry?.firstMaterial?.diffuse.contents = UIColor.systemBlue }
             node.position = SCNVector3(Float(object.position.x), Float(object.position.y), Float(object.position.z))
             node.eulerAngles = SCNVector3(Float(object.rotation.x), Float(object.rotation.y), Float(object.rotation.z))
             node.scale = SCNVector3(Float(object.scale.x), Float(object.scale.y), Float(object.scale.z))
-            if object.physics != .none, object.kind != .light, object.kind != .camera {
+            if object.physics != .none, object.kind != .light, object.kind != .camera, object.kind != .model {
                 node.physicsBody = SCNPhysicsBody(type: object.physics == .dynamic ? .dynamic : .static, shape: nil)
             }
             scene.rootNode.addChildNode(node)

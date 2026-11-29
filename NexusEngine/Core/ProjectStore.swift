@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import SceneKit
 import UniformTypeIdentifiers
 
 /// Each project has an independent directory and an atomically replaced manifest.
@@ -54,7 +55,7 @@ final class ProjectStore {
     func assetURL(projectID: UUID, filename: String) -> URL? {
         let parts = filename.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count == 2, UUID(uuidString: String(parts[0])) != nil,
-              ["png", "jpg"].contains(String(parts[1])) else { return nil }
+              ["png", "jpg", "usdz"].contains(String(parts[1])) else { return nil }
         return directory(for: projectID).appendingPathComponent("Assets", isDirectory: true)
             .appendingPathComponent(filename, isDirectory: false)
     }
@@ -88,11 +89,35 @@ final class ProjectStore {
         return filename
     }
 
+    /// Import a self-contained USDZ after bounded reading and SceneKit parsing.
+    func importModel(from source: URL, projectID: UUID) throws -> String {
+        guard source.pathExtension.lowercased() == "usdz" else { throw StoreError.invalidModel }
+        _ = try load(id: projectID)
+        let handle = try FileHandle(forReadingFrom: source)
+        defer { try? handle.close() }
+        let limit = 25 * 1024 * 1024
+        let data = try handle.read(upToCount: limit + 1) ?? Data()
+        guard !data.isEmpty, data.count <= limit else { throw StoreError.invalidModel }
+        let filename = "\(UUID().uuidString).usdz"
+        guard let destination = assetURL(projectID: projectID, filename: filename) else { throw StoreError.invalidModel }
+        try files.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: destination, options: .atomic)
+        do {
+            let scene = try SCNScene(url: destination, options: nil)
+            guard !scene.rootNode.childNodes.isEmpty else { throw StoreError.invalidModel }
+        } catch {
+            try? files.removeItem(at: destination)
+            throw StoreError.invalidModel
+        }
+        return filename
+    }
+
     enum StoreError: LocalizedError {
-        case invalidManifest, invalidImage
+        case invalidManifest, invalidImage, invalidModel
         var errorDescription: String? {
             switch self {
             case .invalidManifest: return "Projeto inválido ou versão não suportada."
+            case .invalidModel: return "Use um modelo USDZ válido de até 25 MB compatível com SceneKit."
             case .invalidImage: return "Use uma imagem PNG ou JPEG válida, de até 10 MB e 4096 × 4096 pixels."
             }
         }

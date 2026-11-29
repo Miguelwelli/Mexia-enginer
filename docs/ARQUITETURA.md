@@ -29,4 +29,4 @@ O formato atual é um único manifesto versionado por projeto, sem recursos exte
 
 A importação de PNG/JPEG para sprites copia arquivos limitados por tamanho e dimensões para cada projeto, com nomes gerados. Ainda faltam limpeza de arquivos órfãos, coordenação transacional entre asset e manifesto, tratamento de arquivos externos indisponíveis, catálogo e medições de memória em dispositivo.
 
-A animação atual é um único segmento de posição, baseado em ações do SceneKit/SpriteKit e executado somente em cenas temporárias; não substitui um sistema de keyframes ou esqueletos. Scripts, importação 3D e exportação permanecem pendentes e não são oferecidos como funcionalidades prontas.
+A animação atual é um único segmento de posição, baseado em ações do SceneKit/SpriteKit e executado somente em cenas temporárias; não substitui um sistema de keyframes ou esqueletos. Scripts permanecem pendentes. A importação 3D é limitada a USDZ via SceneKit; a exportação web cobre apenas sprites e animação simples, recusando física e projetos 3D. Exportação Android e iOS permanece pendente.

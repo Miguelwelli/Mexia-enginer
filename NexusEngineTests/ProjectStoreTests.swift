@@ -151,3 +151,31 @@ extension ProjectStoreTests {
         XCTAssertNotNil(scene.rootNode.childNode(withName: object.id.uuidString, recursively: false)?.action(forKey: "motion"))
     }
 }
+
+extension ProjectStoreTests {
+    func testWebExportAndUnsupportedScenes() throws {
+        var project = Project(name: "Web", mode: .twoD)
+        var sprite = SceneObject(kind: .sprite)
+        sprite.animation.enabled = true
+        project.objects = [sprite]
+        let html = try XCTUnwrap(String(data: WebExporter.export(project, store: store), encoding: .utf8))
+        XCTAssertTrue(html.contains("<canvas"))
+        XCTAssertTrue(html.contains("requestAnimationFrame"))
+        project.objects[0].physics = .dynamic
+        XCTAssertThrowsError(try WebExporter.export(project, store: store))
+        project.mode = .threeD
+        XCTAssertThrowsError(try WebExporter.export(project, store: store))
+    }
+
+    func testRejectsInvalidModelAndMissingWebTexture() throws {
+        var project = Project(name: "Projetos", mode: .twoD)
+        try store.save(project)
+        let invalid = root.appendingPathComponent("invalid.usdz")
+        try Data("invalid".utf8).write(to: invalid)
+        XCTAssertThrowsError(try store.importModel(from: invalid, projectID: project.id))
+        var sprite = SceneObject(kind: .sprite)
+        sprite.textureFile = "\(UUID().uuidString).png"
+        project.objects = [sprite]
+        XCTAssertThrowsError(try WebExporter.export(project, store: store))
+    }
+}

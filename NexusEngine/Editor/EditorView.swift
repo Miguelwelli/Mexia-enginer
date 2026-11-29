@@ -13,6 +13,9 @@ struct EditorView: View {
     @State private var scene2D: SKScene?
     @State private var error: String?
     @State private var importingImage = false
+    @State private var importingModel = false
+    @State private var exportingWeb = false
+    @State private var webDocument: WebDocument?
     @State private var importTarget: UUID?
 
     var body: some View {
@@ -64,10 +67,14 @@ struct EditorView: View {
                         vectorFields("Posição", value: $project.objects[index].position)
                         vectorFields("Rotação (radianos)", value: $project.objects[index].rotation)
                         vectorFields("Escala", value: $project.objects[index].scale)
-                        if project.objects[index].kind != .light && project.objects[index].kind != .camera {
+                        if project.objects[index].kind != .light && project.objects[index].kind != .camera && project.objects[index].kind != .model {
                             Picker("Física", selection: $project.objects[index].physics) {
                                 ForEach(PhysicsBody.allCases) { body in Text(body.title).tag(body) }
                             }
+                        }
+                        if project.objects[index].kind == .model, let filename = project.objects[index].modelFile {
+                            Text(store.assetURL(projectID: project.id, filename: filename).map { FileManager.default.fileExists(atPath: $0.path) } == true ? "Modelo vinculado" : "Modelo não encontrado")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                         if project.objects[index].kind == .sprite {
                             Button("Importar imagem para sprite") {
@@ -115,9 +122,17 @@ struct EditorView: View {
                     ForEach(project.mode.availableObjects) { kind in
                         Button(kind.title) { let object = SceneObject(kind: kind); project.objects.append(object); selectedID = object.id }
                     }
+                    if project.mode == .threeD {
+                        Button("Importar modelo USDZ") { importingModel = true }
+                    }
                 } label: { Label("Adicionar objeto", systemImage: "plus") }.disabled(playing)
             }
             ToolbarItem(placement: .secondaryAction) { Button("Salvar", action: save).disabled(playing) }
+            if project.mode == .twoD {
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Exportar cena 2D para web") { exportWeb() }.disabled(playing)
+                }
+            }
         }
         .onAppear(perform: rebuildScene)
         .onChange(of: topDown) { _, _ in rebuildScene() }
@@ -125,13 +140,19 @@ struct EditorView: View {
         .fileImporter(isPresented: $importingImage, allowedContentTypes: [.png, .jpeg]) { result in
             importImage(result)
         }
+        .fileImporter(isPresented: $importingModel, allowedContentTypes: [UTType(filenameExtension: "usdz") ?? .data]) { result in
+            importModel(result)
+        }
+        .fileExporter(isPresented: $exportingWeb, document: webDocument, contentType: .html, defaultFilename: "NexusGame") { result in
+            if case .failure(let error) = result { self.error = error.localizedDescription }
+        }
         .alert("Erro", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK") { error = nil }
         } message: { Text(error ?? "") }
     }
     private func rebuildScene() {
         if project.mode == .threeD {
-            scene3D = SceneFactory.make3D(project, topDown: topDown, playing: playing)
+            scene3D = SceneFactory.make3D(project, topDown: topDown, playing: playing, store: store)
         } else {
             let scene = SceneFactory.make2D(project, store: store, playing: playing)
             scene.isPaused = !playing
@@ -148,6 +169,24 @@ struct EditorView: View {
             guard let index = project.objects.firstIndex(where: { $0.id == target && $0.kind == .sprite }) else { return }
             let filename = try store.importImage(from: url, projectID: project.id)
             project.objects[index].textureFile = filename
+        } catch { self.error = error.localizedDescription }
+    }
+    private func importModel(_ result: Result<URL, Error>) {
+        do {
+            let url = try result.get()
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+            let filename = try store.importModel(from: url, projectID: project.id)
+            var object = SceneObject(kind: .model)
+            object.modelFile = filename
+            project.objects.append(object)
+            selectedID = object.id
+        } catch { self.error = error.localizedDescription }
+    }
+    private func exportWeb() {
+        do {
+            webDocument = WebDocument(data: try WebExporter.export(project, store: store))
+            exportingWeb = true
         } catch { self.error = error.localizedDescription }
     }
     private func save() {
