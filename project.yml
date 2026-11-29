@@ -1,0 +1,35 @@
+name: NexusEngine
+options:
+  bundleIdPrefix: com.nexusengine
+  deploymentTarget:
+    iOS: '17.0'
+targets:
+  NexusEngine:
+    type: application
+    platform: iOS
+    sources: [NexusEngine]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nexusengine.editor
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Nexus Engine
+        SWIFT_VERSION: '5.0'
+        TARGETED_DEVICE_FAMILY: '1,2'
+  NexusEngineTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [NexusEngineTests]
+    dependencies:
+      - target: NexusEngine
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: '5.0'
+schemes:
+  NexusEngine:
+    build:
+      targets:
+        NexusEngine: all
+        NexusEngineTests: [test]
+    test:
+      targets: [NexusEngineTests]
