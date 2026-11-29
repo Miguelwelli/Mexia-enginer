@@ -48,7 +48,7 @@ enum SceneFactory {
         return scene
     }
 
-    static func make2D(_ project: Project) -> SKScene {
+    static func make2D(_ project: Project, store: ProjectStore? = nil) -> SKScene {
         let scene = SKScene(size: CGSize(width: 600, height: 400))
         scene.scaleMode = .aspectFit
         scene.anchorPoint = CGPoint(x: 0.5, y: 0.5)
@@ -57,6 +57,12 @@ enum SceneFactory {
         scene.physicsBody = SKPhysicsBody(edgeLoopFrom: CGRect(x: -300, y: -200, width: 600, height: 400))
         for object in project.objects where object.kind == .sprite {
             let node = SKSpriteNode(color: .systemBlue, size: CGSize(width: 50, height: 50))
+            if let filename = object.textureFile,
+               let url = store?.assetURL(projectID: project.id, filename: filename),
+               let image = UIImage(contentsOfFile: url.path) {
+                node.texture = SKTexture(image: image)
+                node.colorBlendFactor = 0
+            }
             node.name = object.id.uuidString
             node.position = CGPoint(x: object.position.x * 50, y: object.position.y * 50)
             node.zRotation = CGFloat(object.rotation.z)

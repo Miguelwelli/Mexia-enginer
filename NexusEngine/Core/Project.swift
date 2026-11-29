@@ -51,13 +51,14 @@ struct SceneObject: Codable, Identifiable, Equatable {
     var rotation = Vector3()
     var scale = Vector3(x: 1, y: 1, z: 1)
     var physics: PhysicsBody = .none
+    var textureFile: String?
 
     init(kind: ObjectKind) {
         self.kind = kind
         self.name = kind.title
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, kind, position, rotation, scale, physics }
+    private enum CodingKeys: String, CodingKey { case id, name, kind, position, rotation, scale, physics, textureFile }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(UUID.self, forKey: .id)
@@ -67,6 +68,7 @@ struct SceneObject: Codable, Identifiable, Equatable {
         rotation = try values.decode(Vector3.self, forKey: .rotation)
         scale = try values.decode(Vector3.self, forKey: .scale)
         physics = try values.decodeIfPresent(PhysicsBody.self, forKey: .physics) ?? .none
+        textureFile = try values.decodeIfPresent(String.self, forKey: .textureFile)
     }
 }
 

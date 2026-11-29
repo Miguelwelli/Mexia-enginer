@@ -1,6 +1,7 @@
 import SwiftUI
 import SceneKit
 import SpriteKit
+import UniformTypeIdentifiers
 
 struct EditorView: View {
     @State var project: Project
@@ -11,6 +12,8 @@ struct EditorView: View {
     @State private var scene3D: SCNScene?
     @State private var scene2D: SKScene?
     @State private var error: String?
+    @State private var importingImage = false
+    @State private var importTarget: UUID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -66,6 +69,17 @@ struct EditorView: View {
                                 ForEach(PhysicsBody.allCases) { body in Text(body.title).tag(body) }
                             }
                         }
+                        if project.objects[index].kind == .sprite {
+                            Button("Importar imagem para sprite") {
+                                importTarget = project.objects[index].id
+                                importingImage = true
+                            }
+                            if let filename = project.objects[index].textureFile {
+                                Text(store.assetURL(projectID: project.id, filename: filename).map { FileManager.default.fileExists(atPath: $0.path) } == true ? "Imagem vinculada" : "Imagem não encontrada")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Button("Remover imagem do sprite") { project.objects[index].textureFile = nil }
+                            }
+                        }
                         Button("Duplicar objeto") {
                             var copy = project.objects[index]
                             copy.id = UUID()
@@ -92,7 +106,10 @@ struct EditorView: View {
         .onAppear(perform: rebuildScene)
         .onChange(of: topDown) { _, _ in rebuildScene() }
         .onChange(of: project) { _, _ in save(); rebuildScene() }
-        .alert("Erro ao salvar", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+        .fileImporter(isPresented: $importingImage, allowedContentTypes: [.png, .jpeg]) { result in
+            importImage(result)
+        }
+        .alert("Erro", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK") { error = nil }
         } message: { Text(error ?? "") }
     }
@@ -100,10 +117,22 @@ struct EditorView: View {
         if project.mode == .threeD {
             scene3D = SceneFactory.make3D(project, topDown: topDown)
         } else {
-            let scene = SceneFactory.make2D(project)
+            let scene = SceneFactory.make2D(project, store: store)
             scene.isPaused = !playing
             scene2D = scene
         }
+    }
+    private func importImage(_ result: Result<URL, Error>) {
+        guard let target = importTarget else { return }
+        importTarget = nil
+        do {
+            let url = try result.get()
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+            guard let index = project.objects.firstIndex(where: { $0.id == target && $0.kind == .sprite }) else { return }
+            let filename = try store.importImage(from: url, projectID: project.id)
+            project.objects[index].textureFile = filename
+        } catch { self.error = error.localizedDescription }
     }
     private func save() {
         var snapshot = project

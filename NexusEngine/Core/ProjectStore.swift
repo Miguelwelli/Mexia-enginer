@@ -1,4 +1,6 @@
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 /// Each project has an independent directory and an atomically replaced manifest.
 final class ProjectStore {
@@ -48,8 +50,51 @@ final class ProjectStore {
         return (projects.sorted { $0.modifiedAt > $1.modifiedAt }, failures)
     }
 
+    /// Imported assets are addressed by generated filenames, never user-supplied paths.
+    func assetURL(projectID: UUID, filename: String) -> URL? {
+        let parts = filename.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 2, UUID(uuidString: String(parts[0])) != nil,
+              ["png", "jpg"].contains(String(parts[1])) else { return nil }
+        return directory(for: projectID).appendingPathComponent("Assets", isDirectory: true)
+            .appendingPathComponent(filename, isDirectory: false)
+    }
+
+    /// The caller owns the security-scoped access while this method reads the file.
+    func importImage(from source: URL, projectID: UUID) throws -> String {
+        let limit = 10 * 1024 * 1024
+        let handle = try FileHandle(forReadingFrom: source)
+        defer { try? handle.close() }
+        let data = try handle.read(upToCount: limit + 1) ?? Data()
+        guard !data.isEmpty, data.count <= limit,
+              let image = CGImageSourceCreateWithData(data as CFData, nil),
+              let type = CGImageSourceGetType(image) as String?,
+              let properties = CGImageSourceCopyPropertiesAtIndex(image, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int,
+              width > 0, height > 0, width <= 4096, height <= 4096,
+              CGImageSourceCreateImageAtIndex(image, 0, nil) != nil else { throw StoreError.invalidImage }
+        let ext: String
+        switch type {
+        case UTType.png.identifier: ext = "png"
+        case UTType.jpeg.identifier: ext = "jpg"
+        default: throw StoreError.invalidImage
+        }
+        // Do not create a new project accidentally from an invalid project ID.
+        _ = try load(id: projectID)
+        let filename = "\(UUID().uuidString).\(ext)"
+        guard let destination = assetURL(projectID: projectID, filename: filename) else { throw StoreError.invalidImage }
+        try files.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: destination, options: .atomic)
+        return filename
+    }
+
     enum StoreError: LocalizedError {
-        case invalidManifest
-        var errorDescription: String? { "Projeto inválido ou versão não suportada." }
+        case invalidManifest, invalidImage
+        var errorDescription: String? {
+            switch self {
+            case .invalidManifest: return "Projeto inválido ou versão não suportada."
+            case .invalidImage: return "Use uma imagem PNG ou JPEG válida, de até 10 MB e 4096 × 4096 pixels."
+            }
+        }
     }
 }

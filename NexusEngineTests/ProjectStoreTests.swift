@@ -1,4 +1,6 @@
 import XCTest
+import UIKit
+import SpriteKit
 @testable import NexusEngine
 
 final class ProjectStoreTests: XCTestCase {
@@ -71,5 +73,44 @@ extension ProjectStoreTests {
         node.position.x = 120
         XCTAssertEqual(project, snapshot)
         XCTAssertNotNil(node.physicsBody)
+    }
+}
+
+extension ProjectStoreTests {
+    func testImageImportAndProjectIsolation() throws {
+        let first = Project(name: "A", mode: .twoD)
+        let second = Project(name: "B", mode: .twoD)
+        try store.save(first)
+        try store.save(second)
+        let source = root.appendingPathComponent("source.png")
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 2, height: 2))
+        let png = try XCTUnwrap(renderer.image { context in
+            UIColor.red.setFill()
+            context.cgContext.fill(CGRect(x: 0, y: 0, width: 2, height: 2))
+        }.pngData())
+        try png.write(to: source)
+        let filename = try store.importImage(from: source, projectID: first.id)
+        let firstURL = try XCTUnwrap(store.assetURL(projectID: first.id, filename: filename))
+        let secondURL = try XCTUnwrap(store.assetURL(projectID: second.id, filename: filename))
+        XCTAssertEqual(try Data(contentsOf: firstURL), png)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: secondURL.path))
+        XCTAssertNil(store.assetURL(projectID: first.id, filename: "../project.json"))
+        var sprite = SceneObject(kind: .sprite)
+        sprite.textureFile = filename
+        var textured = first
+        textured.objects = [sprite]
+        try store.save(textured)
+        let reloaded = try store.load(id: first.id)
+        let scene = SceneFactory.make2D(reloaded, store: store)
+        let node = try XCTUnwrap(scene.childNode(withName: sprite.id.uuidString) as? SKSpriteNode)
+        XCTAssertNotNil(node.texture)
+    }
+
+    func testRejectsInvalidImage() throws {
+        let project = Project(name: "A")
+        try store.save(project)
+        let source = root.appendingPathComponent("bad.png")
+        try Data("not an image".utf8).write(to: source)
+        XCTAssertThrowsError(try store.importImage(from: source, projectID: project.id))
     }
 }

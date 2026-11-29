@@ -18,7 +18,7 @@ Esta é uma escolha para começar, não uma decisão definitiva para uma engine 
 ## Limites e evolução
 
 1. Validar compilação, persistência, navegação e gestos em simulador e iPhones; instrumentar memória e desempenho. Adicionar migrações, recuperação e testes de interrupção antes de confiar projetos importantes ao app.
-2. Definir um renderer sustentável e ampliar a edição 2D com texturas e camadas, e implementar seleção na cena, manipuladores e importação de arquivos com validação e limites de memória.
+2. Definir um renderer sustentável e ampliar a edição 2D com camadas, e implementar seleção na cena, manipuladores e importação de modelos 3D com validação e limites de memória.
 3. Separar cenas e componentes, adicionar undo/redo e testes; depois física, animação, materiais, áudio e terrenos com testes funcionais em dispositivo.
 4. Definir runtime isolado para Play, sem alterar dados de edição. Investigar restrições de execução de código da plataforma e políticas de distribuição antes de prometer scripts arbitrários.
 5. Implementar biblioteca com proveniência e licenças, e IA por provedores configuráveis: credenciais no Keychain, ferramentas limitadas, prévia, confirmação de ações destrutivas e transações reversíveis. Nada disso existe nesta versão.
@@ -26,3 +26,5 @@ Esta é uma escolha para começar, não uma decisão definitiva para uma engine 
 7. Integração GitHub requer autenticação segura, tratamento de conflitos e aprovação explícita das operações remotas.
 
 O formato atual é um único manifesto versionado por projeto, sem recursos externos, backup ou recuperação. Escrita atômica não substitui backup. Não há garantias de suporte a projetos grandes, segurança de importação, desempenho, uso de memória ou distribuição até testes apropriados.
+
+A importação de PNG/JPEG para sprites copia arquivos limitados por tamanho e dimensões para cada projeto, com nomes gerados. Ainda faltam limpeza de arquivos órfãos, coordenação transacional entre asset e manifesto, tratamento de arquivos externos indisponíveis, catálogo e medições de memória em dispositivo.
