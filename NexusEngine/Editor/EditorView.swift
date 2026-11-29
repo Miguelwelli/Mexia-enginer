@@ -57,7 +57,7 @@ struct EditorView: View {
 
     @ViewBuilder private var viewport: some View {
         if project.mode == .threeD {
-            SceneView(scene: scene3D, options: [.allowsCameraControl, .autoenablesDefaultLighting], isPlaying: playing)
+            NativeSceneView(scene: scene3D, playing: playing)
         } else if let scene2D {
             SpriteView(scene: scene2D)
         } else {
@@ -153,15 +153,19 @@ struct EditorView: View {
     }
 
     @ViewBuilder private func animationControls(index: Int) -> some View {
-        Toggle("Animar posição no teste", isOn: $project.objects[index].animation.enabled)
+        let animation = Binding<MotionAnimation>(
+            get: { project.objects[index].animation },
+            set: { project.objects[index].animation = $0 }
+        )
+        Toggle("Animar posição no teste", isOn: animation.enabled)
         if project.objects[index].animation.enabled {
-            vectorFields("Destino", value: $project.objects[index].animation.destination)
+            vectorFields("Destino", value: animation.destination)
             HStack {
                 Text("Duração (s)")
-                TextField("Duração", value: $project.objects[index].animation.duration, format: .number)
+                TextField("Duração", value: animation.duration, format: .number)
                     .keyboardType(.decimalPad)
             }
-            Toggle("Repetir ida e volta", isOn: $project.objects[index].animation.repeats)
+            Toggle("Repetir ida e volta", isOn: animation.repeats)
             if !project.objects[index].animation.isValid {
                 Text("Duração permitida: 0,05 a 3600 segundos.").font(.caption).foregroundStyle(.orange)
             }
