@@ -2,7 +2,7 @@
 
 ## Escolha inicial
 
-SwiftUI fornece interface e integração nativas com iOS; SceneKit oferece cena 3D, geometria e controles de câmera integrados, com aceleração do sistema em dispositivos compatíveis. O modelo de projeto é separado da apresentação e persistido em diretórios por UUID. A visualização ortográfica é apenas outra câmera 3D, não uma implementação de sprites ou física 2D.
+SwiftUI fornece interface e integração nativas com iOS; SceneKit oferece cena 3D, geometria e controles de câmera integrados, com aceleração do sistema em dispositivos compatíveis. O modelo de projeto é separado da apresentação e persistido em diretórios por UUID. Projetos 2D usam SpriteKit para retângulos editáveis e física básica; a visualização ortográfica em projetos 3D continua sendo apenas outra câmera 3D. A simulação recria uma cena temporária a partir do modelo e não grava movimentos físicos.
 
 Esta é uma escolha para começar, não uma decisão definitiva para uma engine profissional: SceneKit está depreciado pela Apple nas versões recentes de seus SDKs. Antes de investir em um runtime e ferramentas de produção, avaliar um backend Metal próprio ou integração de Godot, com protótipos e medições em aparelhos reais. O modelo persistido não deve depender de tipos SceneKit, facilitando a substituição do renderer. Nenhuma promessa de desempenho ou compatibilidade com projetos grandes foi validada.
 
@@ -18,7 +18,7 @@ Esta é uma escolha para começar, não uma decisão definitiva para uma engine 
 ## Limites e evolução
 
 1. Validar compilação, persistência, navegação e gestos em simulador e iPhones; instrumentar memória e desempenho. Adicionar migrações, recuperação e testes de interrupção antes de confiar projetos importantes ao app.
-2. Definir um renderer sustentável e implementar edição 2D real, seleção na cena, manipuladores e importação de arquivos com validação e limites de memória.
+2. Definir um renderer sustentável e ampliar a edição 2D com texturas e camadas, e implementar seleção na cena, manipuladores e importação de arquivos com validação e limites de memória.
 3. Separar cenas e componentes, adicionar undo/redo e testes; depois física, animação, materiais, áudio e terrenos com testes funcionais em dispositivo.
 4. Definir runtime isolado para Play, sem alterar dados de edição. Investigar restrições de execução de código da plataforma e políticas de distribuição antes de prometer scripts arbitrários.
 5. Implementar biblioteca com proveniência e licenças, e IA por provedores configuráveis: credenciais no Keychain, ferramentas limitadas, prévia, confirmação de ações destrutivas e transações reversíveis. Nada disso existe nesta versão.

@@ -6,7 +6,9 @@ Base inicial de um editor de jogos **nativo para iOS**, em desenvolvimento. Este
 
 - Aplicativo SwiftUI para iOS 17+, com projetos locais independentes em JSON e gravação atômica.
 - Cena 3D SceneKit com cubo, esfera, plano, cilindro, luz e câmera; hierarquia, seleção pela lista e edição numérica de transformações.
-- Visualização superior ortográfica da mesma cena 3D (não é um editor 2D).
+- Projetos 2D com sprites retangulares básicos via SpriteKit; posição, rotação Z e escala XY editáveis. Projetos 3D também oferecem visualização superior ortográfica.
+- Teste temporário com física básica 2D/3D, gravidade e colisores estáticos/dinâmicos: a simulação usa uma cena separada e não grava suas alterações no projeto. Em 2D, as bordas da área visível são colisores; em 3D, há um chão fixo.
+- Duplicação de objetos pela seleção na hierarquia.
 - Salvamento automático ao alterar dados, salvamento manual e aviso de erro; projetos ilegíveis não ocultam os demais.
 - Testes unitários iniciais para persistência e isolamento e workflow de testes no simulador.
 
@@ -26,4 +28,4 @@ Selecione o esquema `NexusEngine` e um simulador, e execute **Product > Test** o
 
 ## Estado e próximos passos
 
-Consulte [arquitetura e roteiro](docs/ARQUITETURA.md). Não existem ainda editor 2D, física, animação, importação de assets, play, scripts, IA, exportação ou integração GitHub no aplicativo. Não há botões que finjam executar esses recursos. A execução dos testes e a validação no iPhone exigem macOS/Xcode; o workflow de CI é a primeira verificação automatizada disponível.
+Consulte [arquitetura e roteiro](docs/ARQUITETURA.md). O editor 2D e a física são básicos: ainda não existem importação de sprites, tilemaps, materiais físicos, scripts, controles de jogo, animação, importação de assets, IA, exportação ou integração GitHub no aplicativo. Testar executa apenas a simulação física, não um jogo completo. Não há botões que finjam executar esses recursos. A execução dos testes e a validação no iPhone exigem macOS/Xcode; o workflow de CI é a primeira verificação automatizada disponível.

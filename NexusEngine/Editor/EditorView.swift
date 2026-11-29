@@ -1,20 +1,41 @@
 import SwiftUI
+import SceneKit
+import SpriteKit
 
 struct EditorView: View {
     @State var project: Project
     let store: ProjectStore
     @State private var selectedID: UUID?
     @State private var topDown = false
+    @State private var playing = false
+    @State private var scene3D: SCNScene?
+    @State private var scene2D: SKScene?
     @State private var error: String?
 
     var body: some View {
         VStack(spacing: 0) {
-            SceneView3D(project: project, topDown: topDown)
-                .frame(minHeight: 230, maxHeight: .infinity)
-            Picker("Visualização", selection: $topDown) {
-                Text("Perspectiva 3D").tag(false)
-                Text("Superior ortográfica").tag(true)
-            }.pickerStyle(.segmented).padding(8)
+            Group {
+                if project.mode == .threeD {
+                    SceneView(scene: scene3D, options: [.allowsCameraControl, .autoenablesDefaultLighting], isPlaying: playing)
+                } else if let scene2D {
+                    SpriteView(scene: scene2D)
+                } else {
+                    Color.black
+                }
+            }.frame(minHeight: 230, maxHeight: .infinity)
+            HStack {
+                Button { playing.toggle(); rebuildScene() } label: {
+                    Label(playing ? "Parar" : "Testar", systemImage: playing ? "stop.fill" : "play.fill")
+                }.buttonStyle(.borderedProminent)
+                if project.mode == .threeD {
+                    Picker("Visualização", selection: $topDown) {
+                        Text("Perspectiva").tag(false)
+                        Text("Superior").tag(true)
+                    }.pickerStyle(.segmented).disabled(playing)
+                } else {
+                    Text(playing ? "Simulação temporária" : "1 unidade = 50 pontos").font(.caption).foregroundStyle(.secondary)
+                }
+            }.padding(8)
             List {
                 Section("Hierarquia") {
                     if project.objects.isEmpty { Text("Adicione um objeto pelo botão +.").foregroundStyle(.secondary) }
@@ -40,29 +61,51 @@ struct EditorView: View {
                         vectorFields("Posição", value: $project.objects[index].position)
                         vectorFields("Rotação (radianos)", value: $project.objects[index].rotation)
                         vectorFields("Escala", value: $project.objects[index].scale)
+                        if project.objects[index].kind != .light && project.objects[index].kind != .camera {
+                            Picker("Física", selection: $project.objects[index].physics) {
+                                ForEach(PhysicsBody.allCases) { body in Text(body.title).tag(body) }
+                            }
+                        }
+                        Button("Duplicar objeto") {
+                            var copy = project.objects[index]
+                            copy.id = UUID()
+                            copy.name += " cópia"
+                            project.objects.append(copy)
+                            selectedID = copy.id
+                        }
                     }
                 }
-            }.frame(minHeight: 220, idealHeight: 300, maxHeight: 400)
+            }.disabled(playing).frame(minHeight: 220, idealHeight: 300, maxHeight: 400)
         }
         .navigationTitle(project.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    ForEach(ObjectKind.allCases) { kind in
+                    ForEach(project.mode.availableObjects) { kind in
                         Button(kind.title) { let object = SceneObject(kind: kind); project.objects.append(object); selectedID = object.id }
                     }
-                } label: { Label("Adicionar objeto", systemImage: "plus") }
+                } label: { Label("Adicionar objeto", systemImage: "plus") }.disabled(playing)
             }
-            ToolbarItem(placement: .secondaryAction) { Button("Salvar", action: save) }
+            ToolbarItem(placement: .secondaryAction) { Button("Salvar", action: save).disabled(playing) }
         }
-        .onChange(of: project) { _, _ in save() }
+        .onAppear(perform: rebuildScene)
+        .onChange(of: topDown) { _, _ in rebuildScene() }
+        .onChange(of: project) { _, _ in save(); rebuildScene() }
         .alert("Erro ao salvar", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK") { error = nil }
         } message: { Text(error ?? "") }
     }
+    private func rebuildScene() {
+        if project.mode == .threeD {
+            scene3D = SceneFactory.make3D(project, topDown: topDown)
+        } else {
+            let scene = SceneFactory.make2D(project)
+            scene.isPaused = !playing
+            scene2D = scene
+        }
+    }
     private func save() {
-        // Do not change state here: doing so would trigger onChange recursively.
         var snapshot = project
         snapshot.modifiedAt = Date()
         do { try store.save(snapshot) } catch { self.error = error.localizedDescription }
@@ -73,7 +116,7 @@ struct EditorView: View {
             HStack {
                 numberField("X", value: value.x)
                 numberField("Y", value: value.y)
-                numberField("Z", value: value.z)
+                if project.mode == .threeD || title.hasPrefix("Rotação") { numberField("Z", value: value.z) }
             }
         }
     }

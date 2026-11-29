@@ -7,7 +7,7 @@ struct Vector3: Codable, Equatable {
 }
 
 enum ObjectKind: String, Codable, CaseIterable, Identifiable {
-    case cube, sphere, plane, cylinder, light, camera
+    case cube, sphere, plane, cylinder, light, camera, sprite
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -17,6 +17,28 @@ enum ObjectKind: String, Codable, CaseIterable, Identifiable {
         case .cylinder: return "Cilindro"
         case .light: return "Luz"
         case .camera: return "Câmera"
+        case .sprite: return "Sprite"
+        }
+    }
+}
+
+enum SceneMode: String, Codable, CaseIterable, Identifiable {
+    case threeD, twoD
+    var id: String { rawValue }
+    var title: String { self == .threeD ? "3D" : "2D" }
+    var availableObjects: [ObjectKind] {
+        self == .threeD ? [.cube, .sphere, .plane, .cylinder, .light, .camera] : [.sprite]
+    }
+}
+
+enum PhysicsBody: String, Codable, CaseIterable, Identifiable {
+    case none, staticBody, dynamic
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .none: return "Nenhuma"
+        case .staticBody: return "Estática"
+        case .dynamic: return "Dinâmica"
         }
     }
 }
@@ -28,10 +50,23 @@ struct SceneObject: Codable, Identifiable, Equatable {
     var position = Vector3()
     var rotation = Vector3()
     var scale = Vector3(x: 1, y: 1, z: 1)
+    var physics: PhysicsBody = .none
 
     init(kind: ObjectKind) {
         self.kind = kind
         self.name = kind.title
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, name, kind, position, rotation, scale, physics }
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        kind = try values.decode(ObjectKind.self, forKey: .kind)
+        position = try values.decode(Vector3.self, forKey: .position)
+        rotation = try values.decode(Vector3.self, forKey: .rotation)
+        scale = try values.decode(Vector3.self, forKey: .scale)
+        physics = try values.decodeIfPresent(PhysicsBody.self, forKey: .physics) ?? .none
     }
 }
 
@@ -40,8 +75,20 @@ struct Project: Codable, Identifiable, Equatable {
     var version = currentVersion
     var id = UUID()
     var name: String
+    var mode: SceneMode = .threeD
     var objects: [SceneObject] = []
     var modifiedAt = Date()
 
-    init(name: String) { self.name = name }
+    init(name: String, mode: SceneMode = .threeD) { self.name = name; self.mode = mode }
+
+    private enum CodingKeys: String, CodingKey { case version, id, name, mode, objects, modifiedAt }
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        version = try values.decode(Int.self, forKey: .version)
+        id = try values.decode(UUID.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        mode = try values.decodeIfPresent(SceneMode.self, forKey: .mode) ?? .threeD
+        objects = try values.decode([SceneObject].self, forKey: .objects)
+        modifiedAt = try values.decode(Date.self, forKey: .modifiedAt)
+    }
 }

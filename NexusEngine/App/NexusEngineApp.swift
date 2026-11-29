@@ -12,6 +12,7 @@ struct ProjectsView: View {
     @State private var projects: [Project] = []
     @State private var name = ""
     @State private var showingNew = false
+    @State private var newMode: SceneMode = .threeD
     @State private var error: String?
 
     var body: some View {
@@ -29,7 +30,7 @@ struct ProjectsView: View {
                                 Image(systemName: "cube.transparent.fill").font(.title2).foregroundStyle(.blue)
                                 VStack(alignment: .leading) {
                                     Text(project.name).font(.headline)
-                                    Text("\(project.objects.count) objetos · \(project.modifiedAt.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(.secondary)
+                                    Text("\(project.mode.title) · \(project.objects.count) objetos · \(project.modifiedAt.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(.secondary)
                                 }
                             }.padding(.vertical, 5)
                         }
@@ -37,7 +38,13 @@ struct ProjectsView: View {
                 } header: { Text("Projetos locais") }
             }
             .navigationTitle("Nexus Engine")
-            .toolbar { Button { showingNew = true } label: { Label("Novo projeto", systemImage: "plus") } }
+            .toolbar {
+                Menu {
+                    ForEach(SceneMode.allCases) { mode in
+                        Button("Projeto \(mode.title)") { newMode = mode; showingNew = true }
+                    }
+                } label: { Label("Novo projeto", systemImage: "plus") }
+            }
             .onAppear(perform: reload)
             .alert("Novo projeto", isPresented: $showingNew) {
                 TextField("Nome", text: $name)
@@ -59,7 +66,7 @@ struct ProjectsView: View {
     private func create() {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { error = "Informe um nome para o projeto."; return }
-        do { try store.save(Project(name: trimmed)); name = ""; reload() }
+        do { try store.save(Project(name: trimmed, mode: newMode)); name = ""; reload() }
         catch { self.error = error.localizedDescription }
     }
 }
