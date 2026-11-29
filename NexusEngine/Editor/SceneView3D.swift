@@ -1,0 +1,50 @@
+import SwiftUI
+import SceneKit
+
+struct SceneView3D: View {
+    let project: Project
+    let topDown: Bool
+
+    var body: some View {
+        SceneView(scene: makeScene(), pointOfView: nil, options: [.allowsCameraControl, .autoenablesDefaultLighting])
+            .background(Color.black)
+    }
+
+    private func makeScene() -> SCNScene {
+        let scene = SCNScene()
+        scene.background.contents = UIColor(red: 0.10, green: 0.14, blue: 0.19, alpha: 1)
+        let camera = SCNNode()
+        camera.camera = SCNCamera()
+        camera.position = topDown ? SCNVector3(0, 10, 0.01) : SCNVector3(6, 6, 10)
+        camera.look(at: SCNVector3Zero)
+        if topDown { camera.camera?.usesOrthographicProjection = true; camera.camera?.orthographicScale = 8 }
+        scene.rootNode.addChildNode(camera)
+        let floor = SCNFloor()
+        floor.firstMaterial?.diffuse.contents = UIColor(white: 0.22, alpha: 1)
+        floor.reflectivity = 0
+        let floorNode = SCNNode(geometry: floor)
+        floorNode.position.y = -0.51
+        scene.rootNode.addChildNode(floorNode)
+        for object in project.objects {
+            let node = SCNNode()
+            switch object.kind {
+            case .cube: node.geometry = SCNBox(width: 1, height: 1, length: 1, chamferRadius: 0)
+            case .sphere: node.geometry = SCNSphere(radius: 0.5)
+            case .plane: node.geometry = SCNPlane(width: 2, height: 2)
+            case .cylinder: node.geometry = SCNCylinder(radius: 0.5, height: 1)
+            case .light:
+                node.light = SCNLight(); node.light?.type = .omni
+                node.geometry = SCNSphere(radius: 0.12)
+            case .camera:
+                node.camera = SCNCamera()
+                node.geometry = SCNPyramid(width: 0.4, height: 0.4, length: 0.4)
+            }
+            node.geometry?.firstMaterial?.diffuse.contents = UIColor.systemBlue
+            node.position = SCNVector3(Float(object.position.x), Float(object.position.y), Float(object.position.z))
+            node.eulerAngles = SCNVector3(Float(object.rotation.x), Float(object.rotation.y), Float(object.rotation.z))
+            node.scale = SCNVector3(Float(object.scale.x), Float(object.scale.y), Float(object.scale.z))
+            scene.rootNode.addChildNode(node)
+        }
+        return scene
+    }
+}
